@@ -30,13 +30,13 @@ Comprobar que el frontend (Vercel), la API (Render) y la base de datos (MongoDB 
 
 Pruebas realizadas en el navegador sobre `https://evaluacion-integral.vercel.app`.
 
-| # | Caso | Resultado esperado | Ronda 1 (14/12/2026) | Ronda 2 | Captura |
+| # | Caso | Resultado esperado | Ronda 1 (14/12/2026) | Ronda 2 (14/12/2026) | Captura |
 |---|---|---|---|---|---|
-| 1 | Login con credenciales válidas | Ingresa a la aplicación | Correcto | Pendiente | [login-ok](evidencias/mariano-valderrama/login-ok.png) |
-| 2 | Lista de solicitudes | Muestra las 4 solicitudes | Correcto | Pendiente | [lista](evidencias/mariano-valderrama/lista.png) |
-| 3 | Detalle de la solicitud 101 | Muestra número, título y estado | Correcto | Pendiente | [detalle-101](evidencias/mariano-valderrama/detalle-101.png) |
-| 4 | Login con clave incorrecta | "Usuario o clave incorrectos" (401) | Correcto | Pendiente | [login-error](evidencias/mariano-valderrama/login-error.png) |
-| 5 | Búsqueda de la solicitud 999 | "Solicitud no encontrada" (404) | Correcto | Pendiente | [busqueda-999](evidencias/mariano-valderrama/busqueda-999.png) |
+| 1 | Login con credenciales válidas | Ingresa a la aplicación | Correcto | Correcto | [login-ok](evidencias/mariano-valderrama/login-ok.png) |
+| 2 | Lista de solicitudes | Muestra las 4 solicitudes | Correcto | Correcto | [lista](evidencias/mariano-valderrama/lista.png) |
+| 3 | Detalle de la solicitud 101 | Muestra número, título y estado | Correcto | Correcto | [detalle-101](evidencias/mariano-valderrama/detalle-101.png) |
+| 4 | Login con clave incorrecta | "Usuario o clave incorrectos" (401) | Correcto | Correcto | [login-error](evidencias/mariano-valderrama/login-error.png) |
+| 5 | Búsqueda de la solicitud 999 | "Solicitud no encontrada" (404) | Correcto | Correcto | [busqueda-999](evidencias/mariano-valderrama/busqueda-999.png) |
 
 ## 5. Revisión de la consola
 
