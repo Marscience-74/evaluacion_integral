@@ -173,7 +173,7 @@ Los usuarios de prueba (`admin` y `estudiante`) se crean con `backend/seed.js`.
 
 ## 8. Video de exposición
 
-**Video público de YouTube:** [PEGAR AQUÍ EL ENLACE]
+**Video público de YouTube:** [https://youtu.be/Fu2SfQCEjPQ](https://youtu.be/Fu2SfQCEjPQ)
 
 Todos los integrantes participan con la cámara prendida y explican el problema, el procedimiento, la solución, las decisiones tomadas y su justificación.
 
