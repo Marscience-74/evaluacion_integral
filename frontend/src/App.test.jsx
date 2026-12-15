@@ -37,6 +37,21 @@ function iniciarSesion(usuario = "admin", clave = "123") {
 }
 
 describe("Cliente React", () => {
+
+  it("muestra el título como texto sin crear etiquetas HTML", async () => {
+    const titulo = "<b>Prueba de texto</b>";
+    simularApi({
+      "POST /login": LOGIN_OK,
+      "GET /solicitudes": ok([{ id: 101, titulo, estado: "Pendiente" }]),
+    });
+    render(<App />);
+    iniciarSesion();
+
+    const elemento = await screen.findByText(titulo);
+    expect(elemento.textContent).toBe(titulo);
+    expect(elemento.querySelector("b")).toBeNull();
+  });
+
   it("muestra el formulario de login al inicio", () => {
     simularApi({});
     render(<App />);

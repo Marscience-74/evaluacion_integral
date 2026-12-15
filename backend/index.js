@@ -66,11 +66,25 @@ app.use((req, res, next) => {
 
 app.post("/login", async (req, res, next) => {
   try {
-    const { usuario, clave } = req.body ?? {};
+    const origen = req.get("Origin");
+    const permitidos = CORS_ORIGIN.split(",").map((valor) => valor.trim());
+    if (!origen || !permitidos.includes(origen)) {
+      return res.status(403).json({ mensaje: "Origen no permitido" });
+    }
 
-    // Solo se aceptan textos: un objeto como {"$ne": null} permitiría saltarse el login
-    if (typeof usuario !== "string" || typeof clave !== "string") {
+    if (!req.is("application/json")) {
+      return res.status(415).json({ mensaje: "Se requiere JSON" });
+    }
+
+    const datos = req.body ?? {};
+    if (typeof datos.usuario !== "string" || typeof datos.clave !== "string") {
       return res.status(400).json({ mensaje: "Usuario y clave deben ser texto" });
+    }
+
+    const usuario = datos.usuario.trim();
+    const clave = datos.clave;
+    if (!usuario || !clave.trim()) {
+      return res.status(400).json({ mensaje: "Formato de acceso inválido" });
     }
 
     const userFound = await Usuario.findOne({ usuario }).lean();
@@ -130,7 +144,7 @@ app.get("/solicitudes", verificarToken, async (req, res, next) => {
 app.get("/solicitudes/:id", verificarToken, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    if (Number.isNaN(id)) {
+    if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(id)) {
       return res.status(400).json({ mensaje: "ID de solicitud inválido" });
     }
 
