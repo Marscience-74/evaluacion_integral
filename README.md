@@ -65,10 +65,20 @@ Controles ya implementados en el código del backend:
 - **HTTPS/SSL** provisto por Render y Vercel.
 - **Secretos fuera del repositorio**: `.env` está en `.gitignore` y solo se publica `.env.example` sin valores.
 
-_[Pendiente — Santiago Javier Prado Carrasco: pruebas de XSS, explicación de CSRF, revisión de cabeceras con `curl -I` y capturas de HTTPS, en `docs/seguridad.md`]_
+Verificaciones realizadas (evidencias en [`docs/evidencias/santiago-prado/`](docs/evidencias/santiago-prado/) y [`docs/evidencias/mariano-guerrero/`](docs/evidencias/mariano-guerrero/)). HTTPS, Helmet y CORS se comprobaron sobre producción; la validación de origen, de formulario y de identificadores, y la prueba de XSS, se ejecutaron en el entorno local de desarrollo.
+- **HTTPS/SSL:** los certificados de `*.vercel.app` y `onrender.com` son válidos y los emite Google Trust Services ([Vercel](docs/evidencias/santiago-prado/01-https-vercel.png) · [Render](docs/evidencias/santiago-prado/02-https-render.png)).
+- **Helmet.js:** la respuesta de la API en Render incluye cabeceras como `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: no-referrer` y `Strict-Transport-Security` ([captura](docs/evidencias/santiago-prado/03-helmet-render.png)).
+- **CORS:** la API responde con `Access-Control-Allow-Origin` igual al dominio de Vercel ([captura](docs/evidencias/santiago-prado/04-cors-vercel.png)).
+- **CSRF:** el token viaja en el encabezado `Authorization` y no en una cookie, por lo que el navegador no lo adjunta solo a peticiones de otros sitios. Además, `POST /login` responde 403 ("Origen no permitido") a toda petición cuyo `Origin` no esté en `CORS_ORIGIN`; se comprobó con un origen ajeno ([flujo](docs/evidencias/santiago-prado/05-csrf-flujo_1.png) · [rechazo 403](docs/evidencias/santiago-prado/08-csrf-y-validacion_1.png)).
+- **XSS:** React muestra el texto escapado, y una prueba automática confirma que un título como `<b>Prueba de texto</b>` se muestra como texto y no crea etiquetas ([prueba](docs/evidencias/santiago-prado/07-xss-react.png)). Helmet añade además una `Content-Security-Policy` restrictiva.
+- **Validación de entradas:** el formulario exige usuario y clave ([captura](docs/evidencias/santiago-prado/06-validacion-formulario_1.png)); el login rechaza valores que no son texto (400) y el detalle solo acepta identificadores enteros positivos: `101` responde 200, `0`, `-1` y `1.5` responden 400 y `999999` responde 404 ([captura](docs/evidencias/santiago-prado/09-validacion-id.png)).
+- **Inyección NoSQL:** antes de la corrección, un login con `{"$ne": null}` entraba con 200 en producción ([antes](docs/evidencias/mariano-guerrero/seguridad-antes-nosql-200.png)); después, la API lo rechaza con 400 ([después](docs/evidencias/mariano-guerrero/seguridad-nosql-400.png)).
 
 ### Actividad 4: Auditoría con Lighthouse, evidencias y mejora
-_[Pendiente — Flavio César García Flores: resultados de Lighthouse antes y después, pruebas de casos de error y plan de mejora en `docs/plan-mejora.md`]_
+- **Auditoría final:** Lighthouse sobre `https://evaluacion-integral.vercel.app` (Chrome, incógnito, escritorio) dio 100 en Performance, Accessibility, Best Practices y SEO ([captura](docs/evidencias/flavio-garcia/lighthouse-despues-1.jpg)).
+- **Mejoras aplicadas en el frontend (PR #2):** etiquetas asociadas a sus campos (`htmlFor` e `id`) y `aria-labelledby` en el formulario de login, foco visible con `:focus-visible`, mayor contraste en textos secundarios, `meta description` y un título de página descriptivo.
+- **Casos de error comprobados en producción:** clave incorrecta (401), solicitud inexistente (404) y API no disponible (simulada bloqueando el dominio de Render en las herramientas del navegador), con mensajes claros al usuario ([clave](docs/evidencias/flavio-garcia/error-clave.jpg) · [ID](docs/evidencias/flavio-garcia/error-id.jpg) · [API](docs/evidencias/flavio-garcia/error-api.jpg)).
+- Plan de mejora y recomendaciones en [`docs/plan-mejora.md`](docs/plan-mejora.md).
 
 ### Decisiones técnicas
 - **Repositorio único (monorepo):** `backend/`, `frontend/` y `docs/` en el mismo repositorio para que los cinco integrantes trabajen sobre una sola base y se revise todo con pull requests.
@@ -76,6 +86,8 @@ _[Pendiente — Flavio César García Flores: resultados de Lighthouse antes y d
 - **Configuración por variables de entorno** (`MONGO_URI`, `JWT_SECRET`, `CORS_ORIGIN`, `VITE_API_URL`, etc.), de modo que ningún secreto queda en el código. Las variables `VITE_*` se incorporan al compilar el frontend y son públicas, por eso allí solo va la URL de la API.
 - **Token JWT en el encabezado `Authorization`** y no en una cookie, para reducir la exposición a CSRF entre dominios distintos (Vercel y Render).
 - **Hash con bcrypt y validación de entradas** en el login, tras detectar que el filtro original aceptaba objetos y que las claves estaban en texto plano.
+- **Validación del origen en el login:** además de CORS, `POST /login` rechaza con 403 las peticiones cuyo `Origin` no esté permitido, como defensa adicional contra solicitudes de otros sitios.
+- **Sesión en `sessionStorage`:** el token se pierde al cerrar la pestaña. Como cualquier almacenamiento del navegador, quedaría expuesto si hubiera XSS; por eso se apoya en el escape de React, en la `Content-Security-Policy` de Helmet y en la prueba automática de XSS.
 
 
 ## 4. Solución propuesta
@@ -144,13 +156,19 @@ Los usuarios de prueba (`admin` y `estudiante`) se crean con `backend/seed.js`.
 |---|---|
 | 1. Despliegue Vercel + Render + MongoDB Atlas | Conexión a Atlas: [captura 1](docs/evidencias/leonardo-guillen/atlasconnect.png) · [captura 2](docs/evidencias/leonardo-guillen/atlasconnect2.png). API en Render: [render](docs/evidencias/leonardo-guillen/render.png) · [token JWT](docs/evidencias/leonardo-guillen/tokenjwt.png). Frontend en Vercel: [vercel](docs/evidencias/leonardo-guillen/vercel.png). Documento: [`docs/despliegue.md`](docs/despliegue.md). |
 | 2. Integración end-to-end y configuración remota | Verificación local del cliente (Mariano Guerrero): [pruebas](docs/evidencias/mariano-guerrero/npm-test.png) · [login](docs/evidencias/mariano-guerrero/react-login.png) · [login con error](docs/evidencias/mariano-guerrero/react-login-error.png) · [lista](docs/evidencias/mariano-guerrero/react-lista.png) · [búsqueda](docs/evidencias/mariano-guerrero/react-busqueda.png) · [detalle](docs/evidencias/mariano-guerrero/react-detalle.png) · [detalle no encontrado](docs/evidencias/mariano-guerrero/react-detalle-404.png). Pruebas en producción (Mariano Valderrama): [login](docs/evidencias/mariano-valderrama/login-ok.png) · [lista](docs/evidencias/mariano-valderrama/lista.png) · [detalle](docs/evidencias/mariano-valderrama/detalle-101.png) · [login con error](docs/evidencias/mariano-valderrama/login-error.png) · [búsqueda inexistente](docs/evidencias/mariano-valderrama/busqueda-999.png). Documento: [`docs/integracion-e2e.md`](docs/integracion-e2e.md). |
-| 3. HTTPS/SSL, XSS, CSRF y Helmet.js | _[Pendiente — Santiago]_ |
-| 4. Lighthouse, pruebas y conclusiones | _[Pendiente — Flavio]_ |
+| 3. HTTPS/SSL, XSS, CSRF y Helmet.js | Evidencias de Santiago Prado: [HTTPS Vercel](docs/evidencias/santiago-prado/01-https-vercel.png) · [HTTPS Render](docs/evidencias/santiago-prado/02-https-render.png) · [Helmet](docs/evidencias/santiago-prado/03-helmet-render.png) · [CORS](docs/evidencias/santiago-prado/04-cors-vercel.png) · [CSRF 1](docs/evidencias/santiago-prado/05-csrf-flujo_1.png) · [CSRF 2](docs/evidencias/santiago-prado/05-csrf-flujo_2.png) · [CSRF 3](docs/evidencias/santiago-prado/05-csrf-flujo_3.png) · [formulario 1](docs/evidencias/santiago-prado/06-validacion-formulario_1.png) · [formulario 2](docs/evidencias/santiago-prado/06-validacion-formulario_2.png) · [formulario 3](docs/evidencias/santiago-prado/06-validacion-formulario_3.png) · [XSS](docs/evidencias/santiago-prado/07-xss-react.png) · [CSRF y validación 1](docs/evidencias/santiago-prado/08-csrf-y-validacion_1.png) · [2](docs/evidencias/santiago-prado/08-csrf-y-validacion_2.png) · [3](docs/evidencias/santiago-prado/08-csrf-y-validacion_3.png) · [4](docs/evidencias/santiago-prado/08-csrf-y-validacion_4.png) · [validación de ID](docs/evidencias/santiago-prado/09-validacion-id.png). Prueba de inyección NoSQL (Mariano Guerrero): [antes, 200](docs/evidencias/mariano-guerrero/seguridad-antes-nosql-200.png) · [después, 400](docs/evidencias/mariano-guerrero/seguridad-nosql-400.png) · [API conectada](docs/evidencias/mariano-guerrero/seguridad-health.png). |
+| 4. Lighthouse, pruebas y conclusiones | [Lighthouse final](docs/evidencias/flavio-garcia/lighthouse-despues-1.jpg) · errores en producción: [clave](docs/evidencias/flavio-garcia/error-clave.jpg) · [ID](docs/evidencias/flavio-garcia/error-id.jpg) · [API](docs/evidencias/flavio-garcia/error-api.jpg). Documento: [`docs/plan-mejora.md`](docs/plan-mejora.md). |
 
 
 ## 7. Conclusiones
 
-_[Por completar al cerrar las actividades: resultados de producción, puntajes de Lighthouse antes y después, y controles de seguridad verificados]_
+- La aplicación quedó desplegada de punta a punta en tres servicios de la nube (Vercel, Render y MongoDB Atlas). Se comprobó en producción el flujo login → lista → detalle y los casos de error (401 y 404), y la API informa la base de datos conectada en `/health`.
+- Toda la configuración sensible vive en variables de entorno. En el repositorio solo hay archivos `.env.example` sin valores, y se revisó el código y el historial en busca de cadenas de conexión y claves antes de la entrega.
+- La revisión de seguridad detectó una inyección NoSQL en el login (un cuerpo con `{"$ne": null}` permitía entrar sin conocer la clave) y contraseñas en texto plano. Se corrigieron con validación de tipos, `sanitizeFilter` de Mongoose y bcrypt, y se comprobó en producción que esa petición ahora responde 400.
+- Se aplicaron Helmet.js, CORS restringido al frontend, validación del origen en el login, validación de identificadores y HTTPS provisto por Vercel y Render. El token JWT viaja en el encabezado `Authorization`, no en una cookie, lo que reduce el riesgo de CSRF.
+- La auditoría final con Lighthouse dio 100 en Performance, Accessibility, Best Practices y SEO sobre la versión desplegada, tras mejorar etiquetas, foco visible, contraste y metadatos del frontend.
+- Trabajar con ramas y pull requests evitó conflictos entre cinco personas y permitió revisar cada cambio (secretos, pruebas) antes de llegar a `main`.
+- Mejoras futuras: límite de intentos de login, pruebas automáticas del backend, pruebas de accesibilidad automatizadas (por ejemplo con `axe-core`) y, si se necesita sesión persistente, cookies `HttpOnly` con `SameSite` y `Secure`.
 
 
 ## 8. Video de exposición
@@ -164,12 +182,12 @@ Todos los integrantes participan con la cámara prendida y explican el problema,
 
 | Integrante | Desarrollo | Pruebas | Documentación | Exposición | Evidencia de participación |
 |---|---|---|---|---|---|
-| Leonardo Alonso Guillén Zúñiga | Modelos Mongoose, datos de prueba y API conectada a Atlas | Verificación de `/health` y login en Render | `docs/despliegue.md` | _[Por completar]_ | [`docs/evidencias/leonardo-guillen/`](docs/evidencias/leonardo-guillen/) |
-| Mariano Guerrero Barrueto | Cliente React con `VITE_API_URL`; login con bcrypt, validación de tipos y CORS sin comodín | 9 pruebas con Vitest y revisión del flujo local | README y estructura del repositorio | _[Por completar]_ | [`docs/evidencias/mariano-guerrero/`](docs/evidencias/mariano-guerrero/) |
-| Santiago Javier Prado Carrasco | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
-| Mariano Ramón Valderrama Shuña | Verificación de la integración entre Vercel y Render (`VITE_API_URL` y CORS) | Flujo login → lista → detalle y casos de error en producción | `docs/integracion-e2e.md` y Actividad 2 del README | _[Por completar]_ | [`docs/evidencias/mariano-valderrama/`](docs/evidencias/mariano-valderrama/) |
-| Flavio César García Flores | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
+| Leonardo Alonso Guillén Zúñiga | Modelos Mongoose, datos de prueba y API conectada a Atlas | Verificación de `/health` y login en Render | `docs/despliegue.md` | Explica su parte en el video (sección 8) | [`docs/evidencias/leonardo-guillen/`](docs/evidencias/leonardo-guillen/) |
+| Mariano Guerrero Barrueto | Cliente React con `VITE_API_URL`; login con bcrypt, validación de tipos y CORS sin comodín | Pruebas con Vitest, revisión del flujo local y prueba del ataque NoSQL antes y después | README y estructura del repositorio | Explica su parte en el video (sección 8) | [`docs/evidencias/mariano-guerrero/`](docs/evidencias/mariano-guerrero/) |
+| Santiago Javier Prado Carrasco | Validación del origen en el login, de tipos y de identificadores en el backend; prueba automática de XSS | Verificación de HTTPS, Helmet, CORS, CSRF, XSS y validación de entradas | Evidencias de seguridad (Actividad 3 del README) | Explica su parte en el video (sección 8) | [`docs/evidencias/santiago-prado/`](docs/evidencias/santiago-prado/) |
+| Mariano Ramón Valderrama Shuña | Verificación de la integración entre Vercel y Render (`VITE_API_URL` y CORS) | Flujo login → lista → detalle y casos de error en producción | `docs/integracion-e2e.md` y Actividad 2 del README | Explica su parte en el video (sección 8) | [`docs/evidencias/mariano-valderrama/`](docs/evidencias/mariano-valderrama/) |
+| Flavio César García Flores | Mejoras de accesibilidad y SEO en el frontend (PR #2) | Auditoría con Lighthouse y casos de error en producción | `docs/plan-mejora.md` | Explica su parte en el video (sección 8) | [`docs/evidencias/flavio-garcia/`](docs/evidencias/flavio-garcia/) |
 
 ---
 
-**Última actualización:** 14 de diciembre de 2026
+**Última actualización:** 15 de diciembre de 2026
