@@ -50,7 +50,10 @@ Desplegar la aplicación full-stack en la nube (frontend en Vercel, backend en R
 - Detalle en [`docs/despliegue.md`](docs/despliegue.md).
 
 ### Actividad 2: Integración funcional y configuración remota
-_[Pendiente — Mariano Ramón Valderrama Shuña: casos de prueba del flujo login → lista → detalle en producción, en `docs/integracion-e2e.md`]_
+- **Conexión entre servicios:** el frontend en Vercel llama a la API en Render con la URL definida en `VITE_API_URL`. La API solo acepta desde el navegador el origen definido en `CORS_ORIGIN`, que es el dominio de Vercel.
+- **Flujo comprobado en producción:** login con JWT, lista de solicitudes y detalle de una solicitud, con datos leídos desde MongoDB Atlas.
+- **Casos de error comprobados:** clave incorrecta (401) y solicitud inexistente (404).
+- Detalle y casos de prueba en [`docs/integracion-e2e.md`](docs/integracion-e2e.md).
 
 ### Actividad 3: Seguridad de la aplicación desplegada
 Controles ya implementados en el código del backend:
@@ -140,7 +143,7 @@ Los usuarios de prueba (`admin` y `estudiante`) se crean con `backend/seed.js`.
 | Actividad | Evidencia |
 |---|---|
 | 1. Despliegue Vercel + Render + MongoDB Atlas | Conexión a Atlas: [captura 1](docs/evidencias/leonardo-guillen/atlasconnect.png) · [captura 2](docs/evidencias/leonardo-guillen/atlasconnect2.png). API en Render: [render](docs/evidencias/leonardo-guillen/render.png) · [token JWT](docs/evidencias/leonardo-guillen/tokenjwt.png). Frontend en Vercel: [vercel](docs/evidencias/leonardo-guillen/vercel.png). Documento: [`docs/despliegue.md`](docs/despliegue.md). |
-| 2. Integración end-to-end y configuración remota | Verificación local del cliente (Mariano Guerrero): [pruebas](docs/evidencias/mariano-guerrero/npm-test.png) · [login](docs/evidencias/mariano-guerrero/react-login.png) · [login con error](docs/evidencias/mariano-guerrero/react-login-error.png) · [lista](docs/evidencias/mariano-guerrero/react-lista.png) · [búsqueda](docs/evidencias/mariano-guerrero/react-busqueda.png) · [detalle](docs/evidencias/mariano-guerrero/react-detalle.png) · [detalle no encontrado](docs/evidencias/mariano-guerrero/react-detalle-404.png). _[Pendiente: pruebas en producción de Valderrama]_ |
+| 2. Integración end-to-end y configuración remota | Verificación local del cliente (Mariano Guerrero): [pruebas](docs/evidencias/mariano-guerrero/npm-test.png) · [login](docs/evidencias/mariano-guerrero/react-login.png) · [login con error](docs/evidencias/mariano-guerrero/react-login-error.png) · [lista](docs/evidencias/mariano-guerrero/react-lista.png) · [búsqueda](docs/evidencias/mariano-guerrero/react-busqueda.png) · [detalle](docs/evidencias/mariano-guerrero/react-detalle.png) · [detalle no encontrado](docs/evidencias/mariano-guerrero/react-detalle-404.png). Pruebas en producción (Mariano Valderrama): [login](docs/evidencias/mariano-valderrama/login-ok.png) · [lista](docs/evidencias/mariano-valderrama/lista.png) · [detalle](docs/evidencias/mariano-valderrama/detalle-101.png) · [login con error](docs/evidencias/mariano-valderrama/login-error.png) · [búsqueda inexistente](docs/evidencias/mariano-valderrama/busqueda-999.png). Documento: [`docs/integracion-e2e.md`](docs/integracion-e2e.md). |
 | 3. HTTPS/SSL, XSS, CSRF y Helmet.js | _[Pendiente — Santiago]_ |
 | 4. Lighthouse, pruebas y conclusiones | _[Pendiente — Flavio]_ |
 
@@ -164,7 +167,7 @@ Todos los integrantes participan con la cámara prendida y explican el problema,
 | Leonardo Alonso Guillén Zúñiga | Modelos Mongoose, datos de prueba y API conectada a Atlas | Verificación de `/health` y login en Render | `docs/despliegue.md` | _[Por completar]_ | [`docs/evidencias/leonardo-guillen/`](docs/evidencias/leonardo-guillen/) |
 | Mariano Guerrero Barrueto | Cliente React con `VITE_API_URL`; login con bcrypt, validación de tipos y CORS sin comodín | 9 pruebas con Vitest y revisión del flujo local | README y estructura del repositorio | _[Por completar]_ | [`docs/evidencias/mariano-guerrero/`](docs/evidencias/mariano-guerrero/) |
 | Santiago Javier Prado Carrasco | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
-| Mariano Ramón Valderrama Shuña | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
+| Mariano Ramón Valderrama Shuña | Verificación de la integración entre Vercel y Render (`VITE_API_URL` y CORS) | Flujo login → lista → detalle y casos de error en producción | `docs/integracion-e2e.md` y Actividad 2 del README | _[Por completar]_ | [`docs/evidencias/mariano-valderrama/`](docs/evidencias/mariano-valderrama/) |
 | Flavio César García Flores | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
 
 ---
